@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=960, height=544, user-scalable=no">
+<title>Violoop</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="device">
+  <div class="glow-top"></div>
+
+  <!-- left rail -->
+  <nav id="rail">
+    <button data-go="orb" class="active" aria-label="Orb"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="9" opacity=".35"/></svg></button>
+    <button data-go="home" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg></button>
+    <button data-go="chat" aria-label="Chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></button>
+    <button data-go="plan" aria-label="Plan"><svg viewBox="0 0 24 24"><path d="M5 6h3M5 12h3M5 18h3M11 6h8M11 12h8M11 18h8"/></svg><i class="dot" id="plan-dot"></i></button>
+    <button data-go="settings" aria-label="Settings"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="5" rx="1.5"/><rect x="4" y="14" width="16" height="5" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></button>
+  </nav>
+
+  <!-- top pill -->
+  <div id="pill"><i class="led" id="led"></i><span id="pill-text">VIOLOOP</span></div>
+  <div id="clock"></div>
+
+  <main>
+    <!-- ======================= ORB ======================= -->
+    <section id="screen-orb" class="screen active" data-label="VIOLOOP">
+      <div id="orb-stage" class="idle">
+        <svg id="orb-ring" viewBox="0 0 400 400" aria-hidden="true">
+          <defs><path id="ring-path" d="M200,200 m-150,0 a150,150 0 1,1 300,0 a150,150 0 1,1 -300,0"/></defs>
+          <text><textPath id="ring-text" href="#ring-path" startOffset="0"></textPath></text>
+        </svg>
+        <canvas id="orb" width="400" height="400"></canvas>
+        <div id="orb-hint">Tap the orb or say something</div>
+        <div id="orb-listen">
+          <div id="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <span id="orb-listen-label">LISTENING</span>
+        </div>
+        <div id="orb-answer">
+          <div class="q" id="orb-q"></div>
+          <div class="card answer-card"><div id="orb-a"></div></div>
+          <div class="row">
+            <button class="btn ghost" id="orb-dismiss">DONE</button>
+            <button class="btn primary" id="orb-continue">CONTINUE IN CHAT</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= HOME ======================= -->
+    <section id="screen-home" class="screen" data-label="HOME">
+      <div class="home-grid">
+        <div class="home-left">
+          <h1 id="greet">GOOD EVENING</h1>
+          <p class="sub" id="home-sub">I'm watching your screen. Ask me anything, or let me take care of it.</p>
+          <div class="chips">
+            <span class="chip" id="chip-model">MODEL —</span>
+            <span class="chip" id="chip-screen">SCREEN —</span>
+            <span class="chip" id="chip-pc">PC —</span>
+          </div>
+          <div class="sugg" id="suggestions"></div>
+        </div>
+        <div class="home-right">
+          <div class="card screen-card">
+            <div class="card-head"><span>LIVE SCREEN</span><span id="screen-age"></span></div>
+            <img id="screen-img" alt="">
+            <div id="no-signal">NO HDMI SIGNAL</div>
+          </div>
+          <button class="btn primary wide" data-go="orb">ASK VIOLOOP</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= CHAT ======================= -->
+    <section id="screen-chat" class="screen" data-label="CHAT">
+      <div class="chat-wrap">
+        <aside id="convs">
+          <button class="btn ghost small" id="new-chat">+ NEW CHAT</button>
+          <div id="conv-list"></div>
+        </aside>
+        <div class="chat-main">
+          <div id="messages"></div>
+          <div id="composer">
+            <div class="seg" id="mode-seg"><button data-mode="chat" class="on">CHAT</button><button data-mode="act">ACT</button></div>
+            <button class="icon-toggle on" id="screen-toggle" title="Include screen"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 20h6"/></svg></button>
+            <div id="input" class="input" data-placeholder="Message Violoop…" tabindex="0"></div>
+            <button class="icon-toggle" id="mic-btn" title="Voice"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+            <button class="btn primary send" id="send">SEND</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= PLAN ======================= -->
+    <section id="screen-plan" class="screen" data-label="PLAN · APPROVAL">
+      <div class="plan-wrap">
+        <div class="plan-left">
+          <div class="eyebrow" id="plan-status">NO PLAN</div>
+          <h1 id="plan-title">NOTHING TO APPROVE</h1>
+          <div id="steps"></div>
+        </div>
+        <div class="plan-right">
+          <div class="card shot">
+            <img id="plan-shot" alt="">
+            <svg id="plan-marks" viewBox="0 0 1000 1000" preserveAspectRatio="none"></svg>
+          </div>
+          <p class="fine" id="plan-note">Nothing runs on your PC until you approve.</p>
+          <div class="row">
+            <button class="btn stop" id="plan-stop">STOP</button>
+            <button class="btn primary" id="plan-approve">APPROVE</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= SETTINGS ======================= -->
+    <section id="screen-settings" class="screen" data-label="CONTEXT &amp; STORAGE">
+      <div class="set-wrap">
+        <div class="meters">
+          <div class="card meter">
+            <div class="card-head"><span>RAM · ACTIVE CONTEXT</span><span id="ram-num"></span></div>
+            <div class="bar"><i id="ram-bar"></i></div>
+            <dl>
+              <dt>Context window</dt><dd id="ram-window"></dd>
+              <dt>Cached chats in RAM</dt><dd id="ram-cached"></dd>
+              <dt>Swap in use</dt><dd id="ram-swap"></dd>
+            </dl>
+            <div class="bar thin"><i id="win-bar"></i></div>
+          </div>
+          <div class="card meter">
+            <div class="card-head"><span>NVME · OFFLOADED</span><span id="nvme-num"></span></div>
+            <div class="bar stack" id="nvme-stack"></div>
+            <dl>
+              <dt>Chat history</dt><dd id="nv-hist"></dd>
+              <dt>KV cache</dt><dd id="nv-kv"></dd>
+              <dt>Screenshots</dt><dd id="nv-frames"></dd>
+              <dt>Models</dt><dd id="nv-models"></dd>
+              <dt>Messages offloaded</dt><dd id="nv-off"></dd>
+            </dl>
+          </div>
+        </div>
+        <div class="set-side">
+          <div class="card mini">
+            <div class="card-head"><span>KV CACHE</span></div>
+            <p id="kv-line">—</p>
+            <button class="btn ghost small" id="offload-now">OFFLOAD NOW</button>
+          </div>
+          <div class="card mini">
+            <div class="card-head"><span>SOFTWARE</span><span id="ver"></span></div>
+            <p id="upd-line">—</p>
+            <div class="row"><button class="btn ghost small" id="upd-check">CHECK</button><button class="btn primary small" id="upd-install" hidden>INSTALL</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- on-screen keyboard (no physical keyboard on the device) -->
+  <div id="osk" hidden></div>
+  <div id="toast"></div>
+</div>
+<script src="orb.js"></script>
+<script src="keyboard.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
