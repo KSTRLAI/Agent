@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>Violoop.Notch</RootNamespace>
+    <AssemblyName>VioloopNotch</AssemblyName>
+    <ApplicationIcon>Assets\violoop.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <!-- single portable .exe (dotnet publish -c Release) -->
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>embedded</DebugType>
+    <!-- WPF reads per-monitor DPI awareness from app.manifest; this WinForms hint does not apply -->
+    <NoWarn>$(NoWarn);WFAC010</NoWarn>
+    <!-- the GitHub repo whose Releases carry win-v* updates -->
+    <UpdateRepo Condition="'$(UpdateRepo)' == ''">kstrlai/agent</UpdateRepo>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>UpdateRepo</_Parameter1>
+      <_Parameter2>$(UpdateRepo)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+  <ItemGroup>
+    <!-- WinForms is only used for the tray icon; keep its names out of the WPF code -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="NAudio.WinMM" Version="2.2.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../VioloopNotch.Core/VioloopNotch.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\Fonts\*.ttf" />
+    <Resource Include="Assets\violoop.ico" />
+    <!-- PUBLIC half of the release signing key; CI writes it from RELEASE_SIGNING_KEY -->
+    <EmbeddedResource Include="Assets\update-pubkey.pem" Condition="Exists('Assets\update-pubkey.pem')" LogicalName="update-pubkey.pem" />
+  </ItemGroup>
+</Project>

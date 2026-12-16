@@ -1,0 +1,71 @@
+name: Windows app release
+
+# Push a tag like `win-v1.2.0` to build VioloopNotch.exe and publish it to GitHub Releases.
+# Release notes: an annotated tag's message is used if present
+#   git tag -a win-v1.2.0 -m "Faster notch animation" && git push origin win-v1.2.0
+# otherwise GitHub generates notes from the commits.
+# Required secret: RELEASE_SIGNING_KEY (ECDSA P-256 private key PEM, tools/gen-signing-key.sh)
+
+on:
+  push:
+    tags: ["win-v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Version from tag
+        id: v
+        run: |
+          VER="${GITHUB_REF_NAME#win-v}"
+          [[ "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "bad tag $GITHUB_REF_NAME"; exit 1; }
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          [[ "$VER" == *-* ]] && echo "prerelease=--prerelease" >> "$GITHUB_OUTPUT" || echo "prerelease=" >> "$GITHUB_OUTPUT"
+
+      - name: Embed the update public key
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          [ -n "$RELEASE_SIGNING_KEY" ] || { echo "::error::secret RELEASE_SIGNING_KEY is not set"; exit 1; }
+          printf '%s\n' "$RELEASE_SIGNING_KEY" > "$RUNNER_TEMP/key.pem"
+          openssl ec -in "$RUNNER_TEMP/key.pem" -pubout -out windows/src/VioloopNotch/Assets/update-pubkey.pem
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Test
+        run: dotnet test windows/tests/VioloopNotch.Tests -c Release
+
+      - name: Publish single-file exe
+        run: |
+          dotnet publish windows/src/VioloopNotch -c Release \
+            -p:Version=${{ steps.v.outputs.version }} \
+            -p:UpdateRepo=${{ github.repository }} \
+            -o out
+          mkdir release
+          cp out/VioloopNotch.exe "release/VioloopNotch-${{ steps.v.outputs.version }}-win-x64.exe"
+
+      - name: Checksums + signature
+        run: |
+          tools/sign-release.sh release "$RUNNER_TEMP/key.pem"
+          rm -f "$RUNNER_TEMP/key.pem"
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="$GITHUB_REF_NAME"
+          if [ "$(git cat-file -t "$TAG")" = tag ]; then NOTES=(--notes-from-tag); else NOTES=(--generate-notes); fi
+          gh release create "$TAG" release/* --title "Violoop for Windows ${{ steps.v.outputs.version }}" \
+            "${NOTES[@]}" ${{ steps.v.outputs.prerelease }}

@@ -15,5 +15,8 @@ obj/
 os/cache/
 os/output/
 *.pem
-!**/update-pubkey.pem
+
 !**/*.pub.pem
+windows/**/Assets/update-pubkey.pem
+os/userpatches/overlay/*.tar.gz
+os/userpatches/overlay/models/

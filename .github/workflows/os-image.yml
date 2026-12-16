@@ -1,0 +1,72 @@
+name: OS image (Orange Pi 5 Plus)
+
+# Manually build a flashable Violoop OS image. Takes 1-2 hours.
+# The image is attached to the workflow run (and to a release if `release` is set).
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Image / runtime version (X.Y.Z)"
+        required: true
+        default: "0.1.0"
+      with_models:
+        description: "Bake gemma-3-4b + whisper-base into the image (+3.4 GB)"
+        type: boolean
+        default: false
+      release:
+        description: "Also publish as GitHub release os-v<version>"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04-arm
+    container: debian:bookworm
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          apt-get update && apt-get install -y --no-install-recommends build-essential cmake git ca-certificates
+          device/packaging/native-build.sh "$PWD/native"
+      - uses: actions/upload-artifact@v4
+        with: { name: native, path: native }
+
+  image:
+    needs: native
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Free disk space (Armbian needs ~40 GB)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo docker image prune --all --force
+          df -h /
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: native, path: native }
+      - name: Update public key from secret
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          [ -n "$RELEASE_SIGNING_KEY" ] || { echo "::error::secret RELEASE_SIGNING_KEY is not set"; exit 1; }
+          printf '%s\n' "$RELEASE_SIGNING_KEY" | openssl ec -pubout -out os/userpatches/overlay/update-pubkey.pem
+      - name: Build image
+        run: |
+          chmod +x native/bin/*
+          args=(--version "${{ inputs.version }}" --native "$PWD/native")
+          [ "${{ inputs.with_models }}" = true ] && args+=(--with-models)
+          os/build.sh "${args[@]}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: violoop-os-${{ inputs.version }}
+          path: os/output/*
+          compression-level: 0
+      - name: Release
+        if: ${{ inputs.release }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "os-v${{ inputs.version }}" os/output/* --title "Violoop OS ${{ inputs.version }}" \
+            --notes "Flashable image for the Orange Pi 5 Plus. See docs/SETUP-ORANGEPI.md." --target "$GITHUB_SHA"

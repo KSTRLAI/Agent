@@ -23,5 +23,8 @@ cd "$DIR"
 find . -maxdepth 1 -type f ! -name 'SHA256SUMS*' -printf '%f\n' | sort | xargs -r sha256sum > SHA256SUMS
 openssl dgst -sha256 -sign "$KEYFILE" -out SHA256SUMS.sig SHA256SUMS
 # self-check: the signature verifies with the matching public key
-openssl ec -in "$KEYFILE" -pubout 2>/dev/null | openssl dgst -sha256 -verify /dev/stdin -signature SHA256SUMS.sig SHA256SUMS
+PUB="$(mktemp)"
+openssl ec -in "$KEYFILE" -pubout -out "$PUB" 2>/dev/null
+openssl dgst -sha256 -verify "$PUB" -signature SHA256SUMS.sig SHA256SUMS
+rm -f -- "${PUB:?}"
 echo "signed:"; cat SHA256SUMS

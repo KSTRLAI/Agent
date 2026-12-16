@@ -6,7 +6,7 @@
 # Then:
 #   1. GitHub repo -> Settings -> Secrets and variables -> Actions -> New secret
 #      RELEASE_SIGNING_KEY = contents of release-signing.key.pem
-#   2. Commit the PUBLIC key (it is baked into the device image and the Windows app):
+#   2. CI derives the PUBLIC key from that secret for releases. For local builds, place it:
 #      cp release-signing.pub.pem os/userpatches/overlay/update-pubkey.pem
 #      cp release-signing.pub.pem windows/src/VioloopNotch/Assets/update-pubkey.pem
 #   3. Keep the private key offline (password manager / hardware token). Never commit it.

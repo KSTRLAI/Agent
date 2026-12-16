@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+    tags-ignore: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  device:
+    name: Device runtime tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"   # same as Debian 12 on the device
+      - name: Install
+        working-directory: device
+        run: pip install -e ".[dev]"
+      - name: Test
+        working-directory: device
+        run: python -m pytest -q
+      - name: Shell scripts
+        run: |
+          sudo apt-get install -y shellcheck
+          shellcheck -S warning os/build.sh os/userpatches/customize-image.sh os/overlay/usr/local/sbin/* \
+            os/overlay/usr/local/bin/* tools/*.sh device/packaging/*.sh
+      - name: Bundle builds
+        run: tools/package-device.sh 0.0.0-ci /tmp/bundle --no-wheels
+
+  windows-core:
+    name: Windows app core tests (cross-platform)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - run: dotnet test windows/tests/VioloopNotch.Tests -c Release
+
+  windows-build:
+    name: Windows app build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - run: dotnet build windows/src/VioloopNotch -c Release

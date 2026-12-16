@@ -1,0 +1,67 @@
+name: Device runtime release
+
+# Push a tag like `device-v1.2.0` to build the signed device bundle
+# (violoop-device-1.2.0.tar.gz) that devices pick up through their updater.
+# Required secret: RELEASE_SIGNING_KEY
+
+on:
+  push:
+    tags: ["device-v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  native:
+    name: llama.cpp + whisper.cpp for RK3588
+    runs-on: ubuntu-24.04-arm
+    container: debian:bookworm      # glibc must match the device (Debian 12)
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          apt-get update && apt-get install -y --no-install-recommends build-essential cmake git ca-certificates
+          device/packaging/native-build.sh "$PWD/native"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native
+          path: native
+
+  bundle:
+    needs: native
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Test
+        working-directory: device
+        run: pip install -e ".[dev]" && python -m pytest -q
+      - uses: actions/download-artifact@v4
+        with:
+          name: native
+          path: native
+      - name: Package
+        id: v
+        run: |
+          VER="${GITHUB_REF_NAME#device-v}"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          chmod +x native/bin/*
+          tools/package-device.sh "$VER" release --native native
+      - name: Sign
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          [ -n "$RELEASE_SIGNING_KEY" ] || { echo "::error::secret RELEASE_SIGNING_KEY is not set"; exit 1; }
+          tools/sign-release.sh release
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="$GITHUB_REF_NAME"
+          if [ "$(git cat-file -t "$TAG")" = tag ]; then NOTES=(--notes-from-tag); else NOTES=(--generate-notes); fi
+          PRE=""; [[ "$TAG" == *-*-* ]] && PRE=--prerelease
+          gh release create "$TAG" release/* --title "Violoop device ${{ steps.v.outputs.version }}" "${NOTES[@]}" $PRE
