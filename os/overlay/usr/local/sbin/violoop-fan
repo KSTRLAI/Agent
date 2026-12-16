@@ -1,0 +1,39 @@
+#!/bin/bash
+# Fan curve for the Orange Pi 5 Plus PWM fan header (pwm-fan hwmon).
+# If the DT exposes no pwm-fan, the kernel thermal governor keeps control.
+set -u
+
+find_fan() {
+  for h in /sys/class/hwmon/hwmon*; do
+    [ "$(cat "$h/name" 2>/dev/null)" = pwmfan ] && { echo "$h"; return; }
+  done
+}
+
+FAN=$(find_fan)
+if [ -z "$FAN" ]; then
+  echo "no pwm-fan hwmon found; leaving the fan to the kernel thermal governor"
+  exec sleep infinity
+fi
+echo 1 > "$FAN/pwm1_enable" 2>/dev/null || true
+
+# temp(C) -> pwm(0-255); spin down only 3 C below a step (hysteresis)
+STEPS=(45:90 55:140 65:200 75:255)
+level_for() {
+  local c=$1 p=0
+  for s in "${STEPS[@]}"; do [ "$c" -ge "${s%%:*}" ] && p=${s##*:}; done
+  echo "$p"
+}
+
+last=-1
+while true; do
+  t=0
+  for z in /sys/class/thermal/thermal_zone*/temp; do
+    v=$(cat "$z" 2>/dev/null || echo 0)
+    [ "$v" -gt "$t" ] && t=$v
+  done
+  c=$((t / 1000))
+  p=$(level_for "$c")
+  if [ "$p" -lt "$last" ] && [ "$(level_for $((c + 3)))" -ge "$last" ]; then p=$last; fi
+  if [ "$p" -ne "$last" ]; then echo "$p" > "$FAN/pwm1" && last=$p; fi
+  sleep 3
+done

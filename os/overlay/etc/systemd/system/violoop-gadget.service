@@ -1,0 +1,16 @@
+[Unit]
+Description=Violoop USB gadget (HID keyboard + absolute mouse + RNDIS link to the PC)
+After=sys-kernel-config.mount systemd-modules-load.service
+Wants=sys-kernel-config.mount
+Before=violoopd.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/violoop-gadget up
+ExecStop=/usr/local/sbin/violoop-gadget down
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

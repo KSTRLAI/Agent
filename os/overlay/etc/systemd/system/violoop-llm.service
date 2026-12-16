@@ -1,0 +1,21 @@
+[Unit]
+Description=Violoop local vision-language model (llama.cpp server)
+After=local-fs.target violoop-firstboot.service
+ConditionPathExists=/opt/violoop/current/native/bin/llama-server
+
+[Service]
+User=violoop
+Group=violoop
+EnvironmentFile=/etc/violoop/llm.env
+ExecStart=/usr/local/bin/violoop-llm
+Restart=always
+RestartSec=5
+# Keep the rest of the system alive if a model is too big for 8 GB.
+MemoryHigh=6G
+MemoryMax=6800M
+OOMScoreAdjust=300
+Nice=-2
+LimitMEMLOCK=infinity
+
+[Install]
+WantedBy=multi-user.target

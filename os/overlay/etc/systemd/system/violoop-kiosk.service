@@ -1,0 +1,22 @@
+[Unit]
+Description=Violoop touchscreen UI (cage + Chromium kiosk on the AMOLED)
+After=systemd-user-sessions.service violoopd.service
+Wants=violoopd.service
+Conflicts=getty@tty7.service
+
+[Service]
+User=violoop
+PAMName=login
+TTYPath=/dev/tty7
+TTYReset=yes
+TTYVHangup=yes
+StandardInput=tty
+StandardOutput=journal
+UtmpIdentifier=tty7
+UtmpMode=user
+ExecStart=/usr/local/bin/violoop-kiosk
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=graphical.target multi-user.target

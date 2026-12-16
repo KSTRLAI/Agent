@@ -1,0 +1,16 @@
+[Unit]
+Description=Violoop local speech-to-text (whisper.cpp server)
+After=local-fs.target violoop-firstboot.service
+ConditionPathExists=/opt/violoop/current/native/bin/whisper-server
+
+[Service]
+User=violoop
+Group=violoop
+EnvironmentFile=/etc/violoop/llm.env
+ExecStart=/usr/local/bin/violoop-stt
+Restart=always
+RestartSec=5
+MemoryMax=900M
+
+[Install]
+WantedBy=multi-user.target

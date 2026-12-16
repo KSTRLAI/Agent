@@ -1,0 +1,14 @@
+[Unit]
+Description=Violoop first boot setup (swap, models, native build fallback)
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=!/var/lib/violoop/.firstboot-done
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/violoop-firstboot
+RemainAfterExit=yes
+TimeoutStartSec=0
+
+[Install]
+WantedBy=multi-user.target

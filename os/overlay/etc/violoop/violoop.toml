@@ -1,0 +1,25 @@
+# Violoop device configuration. Defaults live in device/violoop/config.py.
+[server]
+host = "0.0.0.0"
+port = 8765
+ui_dir = "/opt/violoop/current/ui"
+
+[model]
+backend = "llamacpp"          # "llamacpp" (CPU/GPU) or "rkllm" (NPU, needs .rkllm model)
+llamacpp_url = "http://127.0.0.1:8080"
+context_tokens = 8192
+image_tokens = 256            # gemma-3: 256 tokens/image; Qwen2.5-VL @896px: ~1000 -> raise this
+
+[context]
+window_tokens = 6144
+min_mem_available_mb = 700
+
+[capture]
+device = "/dev/video0"
+fps = 2
+
+[voice]
+source = "pc"                 # "pc" (Windows app mic) or "local" (USB mic on the device)
+
+[update]
+repo = "kstrlai/agent"

@@ -1,0 +1,7 @@
+[Unit]
+Description=Apply Violoop update %i (with rollback)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/violoop-update-apply %i
+TimeoutStartSec=15min

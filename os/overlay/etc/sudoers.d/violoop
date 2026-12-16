@@ -1,0 +1,2 @@
+# violoopd may only trigger the update applier (which verifies and can roll back).
+violoop ALL=(root) NOPASSWD: /usr/bin/systemctl start --no-block violoop-update-apply@*.service

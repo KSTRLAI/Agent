@@ -1,0 +1,29 @@
+#!/bin/bash
+# Called every minute by violoop-health.timer. systemd Restart=always handles crashes and
+# WatchdogSec handles a frozen violoopd; this catches *hangs* of the model servers and a
+# lost USB gadget binding.
+STATE=/run/violoop-health
+mkdir -p "$STATE"
+
+check() { # name url unit
+  local f="${STATE:?}/${1:?}"
+  if curl -sf -m 10 "$2" >/dev/null; then rm -f -- "$f"; return; fi
+  local n=$(( $(cat "$f" 2>/dev/null || echo 0) + 1 ))
+  echo "$n" > "$f"
+  if [ "$n" -ge 3 ]; then
+    logger -t violoop-health "$1 unresponsive for 3 checks, restarting $3"
+    systemctl restart "$3"
+    rm -f -- "$f"
+  fi
+}
+
+systemctl is-active -q violoopd && check api http://127.0.0.1:8765/api/health violoopd
+systemctl is-active -q violoop-llm && check llm http://127.0.0.1:8080/health violoop-llm
+systemctl is-active -q violoop-stt && check stt http://127.0.0.1:8090/ violoop-stt
+
+G=/sys/kernel/config/usb_gadget/violoop
+if [ -d "$G" ] && [ -z "$(cat "$G/UDC" 2>/dev/null)" ]; then
+  logger -t violoop-health "USB gadget unbound, re-binding"
+  systemctl restart violoop-gadget
+fi
+exit 0

@@ -1,0 +1,30 @@
+#!/bin/bash
+# One-time setup on the first boot of a fresh image (runs again until it completes).
+set -u
+log() { echo "[firstboot] $*"; }
+
+# 4 GB swapfile on the root disk as a last resort behind zram (priority 0 < zram's 100)
+if [ ! -f /swapfile ]; then
+  fallocate -l 4G /swapfile && chmod 600 /swapfile && mkswap /swapfile >/dev/null && swapon -p 0 /swapfile &&
+    echo '/swapfile none swap sw,pri=0 0 0' >> /etc/fstab && log "swapfile ready"
+fi
+
+mkdir -p /var/lib/violoop/models /var/lib/violoop/kv /var/lib/violoop/frames /var/lib/violoop/updates
+chown -R violoop:violoop /var/lib/violoop
+
+# Native binaries normally ship prebuilt in the bundle; build them on the device if not.
+if [ ! -x /opt/violoop/current/native/bin/llama-server ]; then
+  log "native binaries missing; building llama.cpp + whisper.cpp on the device (about 15 min)…"
+  /opt/violoop/current/native-build.sh /opt/violoop/current/native || { log "native build failed"; exit 1; }
+fi
+
+# Models need internet once (or copy the files to /var/lib/violoop/models from a USB stick).
+# shellcheck disable=SC1091
+. /etc/violoop/llm.env
+ok=1
+violoop-models get "${VIOLOOP_MODEL:-gemma3-4b}" || { log "model download failed; will retry next boot"; ok=0; }
+violoop-models get whisper-base || { log "whisper download failed; will retry next boot"; ok=0; }
+
+[ "$ok" = 1 ] && touch /var/lib/violoop/.firstboot-done
+systemctl restart violoop-llm violoop-stt violoopd || true
+exit 0

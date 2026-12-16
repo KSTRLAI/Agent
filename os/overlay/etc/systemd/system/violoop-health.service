@@ -1,0 +1,6 @@
+[Unit]
+Description=Violoop health probe (restarts hung services)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/violoop-health

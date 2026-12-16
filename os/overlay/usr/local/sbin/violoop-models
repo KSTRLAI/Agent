@@ -1,0 +1,48 @@
+#!/bin/bash
+# Download / select models. Every file is verified against the sha256 in the catalog.
+#   violoop-models list
+#   violoop-models get <name>     e.g. gemma3-4b, qwen25vl-7b, whisper-base
+#   violoop-models use <name>     switch llama-server / whisper to that model
+set -euo pipefail
+CAT=/usr/share/violoop/models/catalog.tsv
+DIR=/var/lib/violoop/models
+ENV=/etc/violoop/llm.env
+mkdir -p "$DIR"
+rows() { grep -v '^#' "$CAT" | awk -F'\t' -v n="$1" '$1==n'; }
+
+case "${1:-list}" in
+  list)
+    grep -v '^#' "$CAT" | while IFS=$'\t' read -r name kind file _url _sha bytes; do
+      st=missing; [ -f "$DIR/$file" ] && st=present
+      printf '%-14s %-7s %-45s %6s MB  %s\n' "$name" "$kind" "$file" $((bytes / 1048576)) "$st"
+    done ;;
+  get)
+    [ -n "$(rows "${2:?model name}")" ] || { echo "unknown model $2"; exit 2; }
+    rows "$2" | while IFS=$'\t' read -r _name _kind file url sha bytes; do
+      if [ -f "$DIR/$file" ] && echo "$sha  $DIR/$file" | sha256sum -c --status; then echo "$file ok"; continue; fi
+      echo "downloading $file ($((bytes / 1048576)) MB)…"
+      curl -fL --retry 5 -C - -o "$DIR/$file.part" "$url"
+      if ! echo "$sha  $DIR/$file.part" | sha256sum -c --status; then
+        echo "checksum mismatch for $file"; mv -f "$DIR/$file.part" "$DIR/$file.bad"; exit 1
+      fi
+      mv "$DIR/$file.part" "$DIR/$file"
+    done
+    chown -R violoop:violoop "$DIR" ;;
+  use)
+    llm=$(rows "${2:?model name}" | awk -F'\t' '$2=="llm"{print $3}')
+    mm=$(rows "$2" | awk -F'\t' '$2=="mmproj"{print $3}')
+    stt=$(rows "$2" | awk -F'\t' '$2=="stt"{print $3}')
+    if [ -n "$llm" ]; then
+      sed -i "s|^VIOLOOP_MODEL=.*|VIOLOOP_MODEL=$2|; s|^LLM_MODEL=.*|LLM_MODEL=$DIR/$llm|; s|^LLM_MMPROJ=.*|LLM_MMPROJ=$DIR/$mm|" "$ENV"
+      # Qwen2.5-VL spends ~1000 tokens on an 896 px screenshot; tell the context budget.
+      if [[ "$2" == qwen* ]]; then img=1000; else img=256; fi
+      sed -i "s/^image_tokens = [0-9]*/image_tokens = $img/" /etc/violoop/violoop.toml
+      systemctl restart violoop-llm violoopd
+    elif [ -n "$stt" ]; then
+      sed -i "s|^STT_MODEL=.*|STT_MODEL=$DIR/$stt|" "$ENV"
+      systemctl restart violoop-stt
+    else
+      echo "unknown model $2"; exit 2
+    fi ;;
+  *) echo "usage: $0 list | get <name> | use <name>"; exit 2 ;;
+esac

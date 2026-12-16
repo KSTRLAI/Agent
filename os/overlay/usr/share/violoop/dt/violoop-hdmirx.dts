@@ -1,0 +1,16 @@
+// Enable the RK3588 HDMI-RX controller (the "HDMI IN" port of the Orange Pi 5 Plus).
+// It appears as a V4L2 multiplanar capture device, /dev/video0 (driver rk_hdmirx).
+// Several vendor DTs for this board already enable it, in which case this overlay is a no-op.
+/dts-v1/;
+/plugin/;
+
+/ {
+	compatible = "rockchip,rk3588";
+
+	fragment@0 {
+		target = <&hdmirx_ctrler>;
+		__overlay__ {
+			status = "okay";
+		};
+	};
+};

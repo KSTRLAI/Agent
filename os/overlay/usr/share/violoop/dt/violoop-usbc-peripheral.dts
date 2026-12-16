@@ -1,0 +1,24 @@
+// Put the USB3 Type-C port (usbdrd3_0, the full-function USB-C next to the HDMI ports;
+// NOT the power-only DCIN port) in peripheral mode so the board enumerates on the PC
+// as a USB gadget: keyboard + mouse + network.
+/dts-v1/;
+/plugin/;
+
+/ {
+	compatible = "rockchip,rk3588";
+
+	fragment@0 {
+		target = <&usbdrd_dwc3_0>;
+		__overlay__ {
+			dr_mode = "peripheral";
+			status = "okay";
+		};
+	};
+
+	fragment@1 {
+		target = <&usbdrd3_0>;
+		__overlay__ {
+			status = "okay";
+		};
+	};
+};

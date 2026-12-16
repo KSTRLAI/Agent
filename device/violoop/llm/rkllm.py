@@ -8,7 +8,7 @@
 * KV offload: RKLLM's prompt cache (`rkllm_load_prompt_cache` / save flag) is
   written to the NVMe per conversation.
 
-The structs below follow rkllm.h from rknn-llm **v1.2.x**. Rockchip changes these
+The structs below match rkllm.h from rknn-llm **release-v1.2.3** (checked field by field). Rockchip changes these
 structs between releases. If you install another runtime version, compare
 the structs with its rkllm.h (the self-test `python -m violoop.llm.rkllm` prints sizes).
 """

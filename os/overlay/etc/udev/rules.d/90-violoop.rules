@@ -1,0 +1,7 @@
+# HID gadget endpoints and HDMI-RX capture accessible to the violoop user
+KERNEL=="hidg[0-9]*", GROUP="plugdev", MODE="0660"
+SUBSYSTEM=="video4linux", GROUP="video", MODE="0660"
+# NPU
+KERNEL=="rknpu", GROUP="render", MODE="0660"
+SUBSYSTEM=="misc", KERNEL=="dma_heap", GROUP="render", MODE="0660"
+SUBSYSTEM=="dma_heap", GROUP="render", MODE="0660"

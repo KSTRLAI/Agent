@@ -1,0 +1,15 @@
+# USB link to the PC: device 10.55.0.1, PC gets 10.55.0.2 by DHCP. No route/DNS pushed,
+# so the PC keeps its normal internet connection.
+[Match]
+Name=usb0
+
+[Network]
+Address=10.55.0.1/24
+DHCPServer=yes
+ConfigureWithoutCarrier=yes
+
+[DHCPServer]
+PoolOffset=2
+PoolSize=1
+EmitDNS=no
+EmitRouter=no

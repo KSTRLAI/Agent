@@ -1,0 +1,23 @@
+[Unit]
+Description=Violoop device runtime (API, screen watch, HID control, context manager)
+After=network.target violoop-gadget.service violoop-llm.service
+Wants=violoop-gadget.service violoop-llm.service violoop-stt.service
+
+[Service]
+Type=notify
+NotifyAccess=main
+User=violoop
+Group=violoop
+SupplementaryGroups=video render input plugdev audio
+WorkingDirectory=/opt/violoop/current
+Environment=PYTHONPATH=/opt/violoop/current/src
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/violoop/current/venv/bin/python -m violoop.main
+Restart=always
+RestartSec=3
+WatchdogSec=30
+TimeoutStartSec=90
+MemoryMax=1200M
+
+[Install]
+WantedBy=multi-user.target

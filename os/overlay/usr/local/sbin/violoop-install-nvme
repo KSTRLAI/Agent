@@ -1,0 +1,63 @@
+#!/bin/bash
+# Move the running system (booted from microSD) to the NVMe SSD and make the board
+# boot from it: copies the root fs, points boot config at the NVMe, and writes
+# U-Boot to the SPI flash (the RK3588 cannot boot NVMe without SPI U-Boot).
+#
+#   sudo violoop-install-nvme            # asks for confirmation
+#   sudo violoop-install-nvme --yes
+set -euo pipefail
+DEV=${NVME_DEV:-/dev/nvme0n1}
+MNT=/mnt/violoop-nvme
+YES=${1:-}
+
+[ "$(id -u)" = 0 ] || { echo "run as root"; exit 1; }
+[ -b "$DEV" ] || { echo "$DEV not found: is the SSD seated in the M.2 M-key slot?"; exit 1; }
+ROOTSRC=$(findmnt -no SOURCE /)
+case "$ROOTSRC" in /dev/nvme*) echo "already running from NVMe ($ROOTSRC)"; exit 0;; esac
+
+echo "This ERASES $DEV ($(lsblk -dno SIZE,MODEL "$DEV")) and installs Violoop OS on it."
+if [ "$YES" != "--yes" ]; then
+  read -r -p "Type ERASE to continue: " a
+  [ "$a" = ERASE ] || exit 1
+fi
+
+echo "== partitioning"
+wipefs -af "$DEV"
+sfdisk "$DEV" <<'PART'
+label: gpt
+start=32768, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4, name=violoop-root
+PART
+partprobe "$DEV"; sleep 2
+PART="${DEV}p1"
+mkfs.ext4 -F -L violoop-root -O ^metadata_csum_seed "$PART"
+UUID=$(blkid -s UUID -o value "$PART")
+
+echo "== copying system (a few minutes)"
+mkdir -p "$MNT"
+mount "$PART" "$MNT"
+trap 'umount "$MNT" 2>/dev/null || true' EXIT
+rsync -aAXH --info=progress2 / "$MNT" \
+  --exclude={"/dev/*","/proc/*","/sys/*","/run/*","/tmp/*","/mnt/*","/media/*","/lost+found","/swapfile"}
+
+echo "== boot config"
+OLDUUID=$(blkid -s UUID -o value "$ROOTSRC")
+sed -i "s|^rootdev=.*|rootdev=UUID=$UUID|" "$MNT/boot/armbianEnv.txt"
+sed -i "s|UUID=$OLDUUID|UUID=$UUID|" "$MNT/etc/fstab"
+sed -i '\|/swapfile|d' "$MNT/etc/fstab"
+rm -f -- "$MNT/var/lib/violoop/.firstboot-done"   # recreate swap on the SSD at next boot
+
+echo "== writing U-Boot to SPI flash"
+SPI_IMG=$(ls /usr/lib/linux-u-boot-*/rkspi_loader.img 2>/dev/null | head -n1 || true)
+MTD=$(grep -l . /sys/class/mtd/mtd*/name 2>/dev/null | head -n1 | sed 's|/sys/class/mtd/\(mtd[0-9]*\)/name|/dev/\1|' || true)
+if [ -n "$SPI_IMG" ] && [ -n "$MTD" ] && [ -c "$MTD" ]; then
+  flash_erase "$MTD" 0 0 >/dev/null 2>&1 || true
+  dd if="$SPI_IMG" of="$MTD" bs=4K conv=fsync status=none
+  echo "SPI U-Boot written from $SPI_IMG to $MTD"
+else
+  echo "WARNING: could not find rkspi_loader.img or the SPI mtd device."
+  echo "Run 'armbian-install' and choose 'Install/Update the bootloader on SPI Flash'."
+fi
+
+sync
+echo
+echo "Done. Power off, REMOVE the microSD card, and power on: the device now boots from NVMe."

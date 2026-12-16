@@ -1,0 +1,98 @@
+#!/bin/bash
+# Apply a staged, already signature-verified release: /opt/violoop/releases/<version>
+# Started by violoopd via `systemctl start violoop-update-apply@<version>`.
+#
+#  1. prepare the release (venv from bundled wheels, no network)
+#  2. snapshot the root fs if it is btrfs, then apply OS overlay files (backing up what it replaces)
+#  3. atomically switch /opt/violoop/current
+#  4. restart services and health-check for up to 3 minutes
+#  5. on any failure: restore the backup / snapshot, switch back, restart, record the failure
+set -uo pipefail
+VER="${1:?version}"
+[[ "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "bad version $VER"; exit 2; }
+ROOT=/opt/violoop
+REL="$ROOT/releases/$VER"
+CUR="$ROOT/current"
+DATA=/var/lib/violoop
+RESULT="$DATA/update-result.json"
+BACKUP="$DATA/os-backup/$VER"
+SERVICES="violoop-llm violoop-stt violoopd violoop-kiosk"
+PREV=$(readlink -f "$CUR" || true)
+SNAP=""
+
+log() { echo "[update $VER] $*"; logger -t violoop-update "$*"; }
+result() { printf '{"version":"%s","previous":"%s","ok":%s,"message":"%s","ts":%s}\n' \
+  "$VER" "$(basename "${PREV:-none}")" "$1" "$2" "$(date +%s)" > "$RESULT"; chown violoop: "$RESULT"; }
+
+rollback() {
+  log "ROLLBACK: $1"
+  if [ -n "$SNAP" ]; then
+    log "root snapshot $SNAP kept; OS files restored from backup"
+  fi
+  if [ -d "$BACKUP/files" ]; then
+    cp -a "$BACKUP/files/." / 2>/dev/null || true
+    # files the update added (absent before) are removed again
+    if [ -f "$BACKUP/added.txt" ]; then
+      while IFS= read -r f; do [ -n "$f" ] && rm -f -- "/${f:?}"; done < "$BACKUP/added.txt"
+    fi
+  fi
+  if [ -n "$PREV" ] && [ -d "$PREV" ]; then ln -sfn "$PREV" "$CUR.new" && mv -T "$CUR.new" "$CUR"; fi
+  systemctl daemon-reload
+  # shellcheck disable=SC2086
+  systemctl restart violoop-gadget $SERVICES || true
+  result false "$1"
+  exit 1
+}
+
+[ -f "$REL/VERSION" ] || { result false "release not staged"; exit 1; }
+[ "$(readlink -f "$CUR")" = "$(readlink -f "$REL")" ] && { log "already current"; result true "already current"; exit 0; }
+
+# 1. prepare
+log "preparing $REL"
+"$REL/install.sh" >"$DATA/update-install.log" 2>&1 || rollback "install.sh failed (see update-install.log)"
+
+# 2. OS overlay files
+if [ "$(findmnt -no FSTYPE /)" = btrfs ] && command -v btrfs >/dev/null; then
+  mkdir -p /.snapshots
+  SNAP="/.snapshots/pre-$VER-$(date +%s)"
+  btrfs subvolume snapshot -r / "$SNAP" >/dev/null && log "snapshot $SNAP"
+fi
+if [ -d "$REL/os-overlay" ]; then
+  mkdir -p "$BACKUP/files"
+  : > "$BACKUP/added.txt"
+  (cd "$REL/os-overlay" && find . -type f -o -type l) | sed 's|^\./||' | while IFS= read -r f; do
+    if [ -e "/$f" ]; then mkdir -p "$BACKUP/files/$(dirname "$f")"; cp -a "/$f" "$BACKUP/files/$f"; else echo "$f" >> "$BACKUP/added.txt"; fi
+  done
+  cp -a "$REL/os-overlay/." / || rollback "copying OS files failed"
+  chmod 0440 /etc/sudoers.d/violoop 2>/dev/null || true
+  visudo -cf /etc/sudoers.d/violoop >/dev/null || rollback "sudoers check failed"
+fi
+# optional extra Debian packages listed by the release
+if [ -s "$REL/apt-packages.txt" ]; then
+  # shellcheck disable=SC2046
+  DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends $(grep -v '^#' "$REL/apt-packages.txt") \
+    >>"$DATA/update-install.log" 2>&1 || rollback "apt install failed"
+fi
+
+# 3. switch
+ln -sfn "$REL" "$CUR.new" && mv -T "$CUR.new" "$CUR" || rollback "symlink switch failed"
+systemctl daemon-reload
+
+# 4. restart + health check
+# shellcheck disable=SC2086
+systemctl restart violoop-gadget $SERVICES
+ok=0
+for _ in $(seq 1 90); do
+  v=$(curl -sf -m 3 http://127.0.0.1:8765/api/health | sed -n 's/.*"version": *"\([^"]*\)".*/\1/p')
+  if [ "$v" = "$VER" ] && systemctl is-active -q violoopd; then ok=1; break; fi
+  sleep 2
+done
+[ "$ok" = 1 ] || rollback "new version did not become healthy"
+
+# keep only the new and the previous release on disk
+for d in "$ROOT"/releases/*/; do
+  b=$(basename "$d")
+  [ "$b" = "$VER" ] || [ "$b" = "$(basename "${PREV:-none}")" ] || rm -rf -- "${d:?}"
+done
+log "update to $VER complete"
+result true "updated"

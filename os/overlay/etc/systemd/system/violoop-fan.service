@@ -1,0 +1,11 @@
+[Unit]
+Description=Violoop fan curve
+After=multi-user.target
+
+[Service]
+ExecStart=/usr/local/sbin/violoop-fan
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
