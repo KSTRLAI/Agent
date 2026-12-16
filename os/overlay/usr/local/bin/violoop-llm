@@ -1,0 +1,28 @@
+#!/bin/bash
+# Starts llama-server with the model from /etc/violoop/llm.env, pinned to the A76 cores.
+set -euo pipefail
+BIN=/opt/violoop/current/native/bin
+KV=/var/lib/violoop/kv
+mkdir -p "$KV"
+
+if grep -Eq '^backend *= *"rkllm"' /etc/violoop/violoop.toml 2>/dev/null; then
+  echo "model backend is rkllm (NPU, runs inside violoopd); llama-server not needed"
+  exec sleep infinity
+fi
+if [ ! -f "$LLM_MODEL" ]; then
+  echo "model $LLM_MODEL missing; run: sudo violoop-models get ${VIOLOOP_MODEL:-gemma3-4b}" >&2
+  sleep 60
+  exit 1
+fi
+
+args=(--model "$LLM_MODEL" --host 127.0.0.1 --port 8080
+      --ctx-size "${LLM_CTX:-8192}" --parallel 1 --threads "${LLM_THREADS:-4}"
+      --cache-type-k q8_0 --cache-type-v q8_0 --flash-attn on
+      --slot-save-path "$KV" --no-webui --jinja)
+if [ -n "${LLM_MMPROJ:-}" ] && [ -f "$LLM_MMPROJ" ]; then args+=(--mmproj "$LLM_MMPROJ"); fi
+# If the binary was built with GGML_VULKAN, offload layers to the Mali-G610.
+if "$BIN/llama-server" --list-devices 2>/dev/null | grep -qi vulkan; then
+  args+=(--n-gpu-layers "${LLM_GPU_LAYERS:-99}")
+fi
+# shellcheck disable=SC2086
+exec taskset -c "${LLM_CPUS:-4-7}" "$BIN/llama-server" "${args[@]}" ${LLM_EXTRA:-}

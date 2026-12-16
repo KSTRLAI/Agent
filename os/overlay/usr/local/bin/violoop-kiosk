@@ -1,0 +1,18 @@
+#!/bin/bash
+# Full-screen touch UI on the 960x544 AMOLED: cage (Wayland kiosk compositor) + Chromium.
+# The AMOLED must be on the HDMI output set in /boot/armbianEnv.txt (extraargs video=...).
+XDG_RUNTIME_DIR="/run/user/$(id -u)"
+export XDG_RUNTIME_DIR
+URL=http://127.0.0.1:8765/ui/
+
+for _ in $(seq 1 120); do
+  curl -sf -m 2 http://127.0.0.1:8765/api/health >/dev/null && break
+  sleep 1
+done
+
+CHROME=$(command -v chromium || command -v chromium-browser)
+exec cage -d -s -- "$CHROME" --kiosk --app="$URL" --ozone-platform=wayland \
+  --user-data-dir=/var/lib/violoop/chromium --no-first-run --noerrdialogs --disable-infobars \
+  --disable-pinch --overscroll-history-navigation=0 --disable-features=TranslateUI,Translate \
+  --check-for-update-interval=31536000 --force-device-scale-factor=1 --touch-events=enabled \
+  --disk-cache-size=33554432 --renderer-process-limit=2 --password-store=basic
