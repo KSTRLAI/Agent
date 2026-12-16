@@ -1,0 +1,4 @@
+#!/bin/bash
+# violoop-update check | install | verify <dir> <version>   (runs as the violoop user)
+exec sudo -u violoop env PYTHONPATH=/opt/violoop/current/src \
+  /opt/violoop/current/venv/bin/python -m violoop.updater "$@"

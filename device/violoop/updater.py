@@ -254,3 +254,7 @@ def cli() -> None:
         verify_bundle(Path(args.dir), f"violoop-device-{args.version}.tar.gz",
                       Path(cfg["update"]["public_key"]).read_bytes())
         print("OK")
+
+
+if __name__ == "__main__":
+    cli()

@@ -1,6 +1,6 @@
 """Hardware diagnostics used by docs/TEST-PLAN.md. Run on the device:
 
-  sudo -u violoop /opt/violoop/current/venv/bin/python -m violoop.diag <command>
+  violoop-diag <command>        (wrapper in /usr/local/bin)
 
   capture [out.jpg]      grab one HDMI-RX frame, report size and change detection
   hid-type "text"        type text on the PC through the USB keyboard

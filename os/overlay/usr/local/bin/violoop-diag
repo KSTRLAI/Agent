@@ -1,0 +1,5 @@
+#!/bin/bash
+# Hardware checks: violoop-diag capture | hid-type TEXT | hid-key COMBO | hid-move X Y | hid-box | llm Q | stt F.wav
+if [ "$(id -un)" != violoop ]; then exec sudo -u violoop "$0" "$@"; fi
+export PYTHONPATH=/opt/violoop/current/src
+exec /opt/violoop/current/venv/bin/python -m violoop.diag "$@"
