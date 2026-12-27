@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self' file:; img-src 'self'; connect-src blob: data:; media-src blob:">
+<title>Updraft</title>
+<link rel="stylesheet" href="bar.css">
+</head>
+<body>
+<main id="surface" data-state="offline">
+  <form id="row">
+    <button type="button" id="mark" aria-label="Show or hide activity" aria-expanded="false"></button>
+    <input id="prompt" autocomplete="off" spellcheck="true" aria-label="Message" placeholder="What should I do?">
+    <span id="yours" hidden>You have the mouse</span>
+    <button type="button" id="mic" class="icon" aria-label="Speak" hidden></button>
+    <button type="submit" id="send" class="icon solid" aria-label="Send"></button>
+    <button type="button" id="stop" class="icon solid" aria-label="Stop" title="Stop (Esc twice)" hidden></button>
+    <button type="button" id="gear" class="icon" aria-label="Settings" aria-expanded="false"></button>
+    <button type="button" id="close" class="icon" aria-label="Hide"></button>
+  </form>
+  <p id="notice" role="status" hidden></p>
+  <section id="approval" aria-live="assertive" hidden></section>
+  <section id="thread" aria-label="Activity" hidden></section>
+  <section id="setup" hidden>
+    <h1>Connect to your host</h1>
+    <p>On the computer that runs the model, start updraft-host and copy the link it prints.</p>
+    <form id="pair">
+      <input id="link" autocomplete="off" spellcheck="false" aria-label="Connection link" placeholder="updraft://192.168.1.20:4820/#…">
+      <button class="primary">Connect</button>
+    </form>
+    <p id="pairError" class="error" role="alert" hidden></p>
+  </section>
+  <section id="settings" hidden>
+    <div class="field">
+      <div><h2>Workspace</h2><p id="workspace" class="path"></p></div>
+      <button type="button" id="pick">Change</button>
+    </div>
+    <fieldset>
+      <legend>What needs your approval</legend>
+      <label><input type="radio" name="mode" value="ask"><span><b>Everything</b> Every kind of change asks first</span></label>
+      <label><input type="radio" name="mode" value="balanced"><span><b>Outside the workspace</b> Edits files in the workspace freely. Asks before commands, other files, and using your mouse</span></label>
+      <label><input type="radio" name="mode" value="full"><span><b>Only final steps</b> Runs anything without asking, except sending, buying or deleting when the model flags it</span></label>
+    </fieldset>
+    <div class="field">
+      <div><h2>Host</h2><p id="host"></p></div>
+      <button type="button" id="unpair">Disconnect</button>
+    </div>
+    <p class="hint" id="keys"></p>
+  </section>
+</main>
+<script type="module" src="bar.js"></script>
+</body>
+</html>

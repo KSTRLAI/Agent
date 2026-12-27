@@ -1,0 +1,27 @@
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("../node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight: 400 700;
+}
+:root { --signal: #ff5b22; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: transparent; overflow: hidden; font: 600 14px/1.35 "Instrument Sans", system-ui, sans-serif; }
+
+#edge { position: fixed; inset: 0; border: 3px solid var(--signal); opacity: 0; transition: opacity .3s; }
+.control #edge { opacity: .9; }
+.yours #edge { opacity: .25; }
+
+#pointer { position: fixed; left: 0; top: 0; opacity: 0; transition: opacity .25s; will-change: transform; }
+.control #pointer { opacity: 1; }
+.yours #pointer { opacity: 0; }
+#pointer svg { width: 26px; height: 28px; margin: -2px 0 0 -3px; overflow: visible; fill: var(--signal); stroke: #fff; stroke-width: 2; stroke-linejoin: round; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .35)); }
+#pointer span { position: absolute; left: 20px; top: 22px; background: var(--signal); color: #1c0a03; font-size: 12px; padding: 2px 8px; border-radius: 3px 9px 9px 9px; }
+.ring { position: fixed; width: 44px; height: 44px; margin: -22px; border: 3px solid var(--signal); border-radius: 50%; animation: ring .5s cubic-bezier(.2, .7, .3, 1) forwards; }
+@keyframes ring { from { transform: scale(.25); } to { transform: scale(1); opacity: 0; } }
+
+#shapes { position: fixed; inset: 0; width: 100%; height: 100%; }
+#shapes path { fill: none; stroke: var(--signal); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: draw .45s ease-out; }
+#shapes path.under { stroke: #fff; stroke-width: 8; }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+#notes div { position: fixed; max-width: 280px; background: #13171d; color: #edf0f3; border: 2px solid var(--signal); border-radius: 10px; padding: 6px 12px; }
+@media (prefers-reduced-motion: reduce) { #shapes path, .ring { animation-duration: .01s; } }
