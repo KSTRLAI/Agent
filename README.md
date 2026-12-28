@@ -38,7 +38,9 @@ are not changed, and your Claude credentials are not sent to the local server.
 - Claude Code's own instructions take around 20,000 tokens, so Corral loads the
   model with 65,536 tokens of context if memory allows. `--ctx` changes that.
 - `--lite` keeps only the Bash, Read, Edit and Write tools and a short prompt.
-  Use it on a CPU or with small models; replies start many times sooner.
+  Use it on a CPU or with small models; replies start many times sooner (on a 4-core CPU
+  with a 0.6B model, a file-reading task took 70 seconds with it, and a one-word
+  reply took over 8 minutes without).
 - Arguments after `--` go to Claude Code: `corral launch claude --lite -- -p "explain this repo"`.
 - `--print-env` prints the variables instead, for an IDE or a script.
 - The Apps page has a button that tests the connection end to end.

@@ -263,8 +263,9 @@ func (r *Runner) Memory() (total, vram int64) {
 	for dev, mib := range r.mem {
 		b := int64(mib * (1 << 20))
 		total += b
-		// CPU, CPU_Mapped, CPU_REPACK and CUDA_Host all live in system memory.
-		if !strings.HasPrefix(dev, "CPU") && !strings.HasSuffix(dev, "_Host") && dev != "BLAS" {
+		// CPU, CPU_Mapped, CPU_REPACK, CUDA_Host and AMX (a CPU matrix unit) all
+		// live in system memory.
+		if !strings.HasPrefix(dev, "CPU") && !strings.HasSuffix(dev, "_Host") && dev != "BLAS" && dev != "AMX" {
 			vram += b
 		}
 	}
