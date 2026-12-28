@@ -273,6 +273,8 @@ func statusOf(err error) int {
 		return e.Code
 	case errors.Is(err, store.ErrNotFound):
 		return http.StatusNotFound
+	case errors.Is(err, store.ErrBadName):
+		return http.StatusBadRequest
 	case errors.Is(err, sched.ErrBusy):
 		return http.StatusServiceUnavailable
 	case errors.Is(err, context.Canceled):

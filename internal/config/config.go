@@ -323,6 +323,6 @@ const EnvHelp = `Environment variables:
   CORRAL_API_KEY            Require this key from non-local clients
   CORRAL_UI_REMOTE          1 to allow the web UI from other machines
   CORRAL_ENGINE             Path to a llama-server binary to use
-  CORRAL_ENGINE_FLAVOR      Engine build to install: cpu, vulkan, cuda or rocm
+  CORRAL_ENGINE_FLAVOR      Engine build to install: cpu, vulkan, cuda12, cuda13 or metal
   CORRAL_NOHISTORY          Do not save prompt history
   CORRAL_DEBUG              Verbose logging`

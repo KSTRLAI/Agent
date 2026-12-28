@@ -45,7 +45,7 @@ type Integration struct {
 	// build returns the environment to set ("" values blank a variable) and the
 	// full argument list.
 	build func(Params) (map[string]string, []string)
-	unset []string
+	drop  func(name string) bool // inherited variables to remove
 }
 
 // Integrations lists the supported tools.
@@ -65,8 +65,7 @@ var integrations = []Integration{
 		Name: "claude", Title: "Claude Code", Description: "Anthropic's agentic coding tool, on a local model",
 		Install: claudeInstall(), URL: "https://code.claude.com/docs/en/quickstart",
 		binary: "claude", build: claude,
-		// Real credentials must never be sent to a local model server.
-		unset: []string{"CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR"},
+		drop: claudeDrop,
 	},
 	{
 		Name: "codex", Title: "Codex CLI", Description: "OpenAI's open-source coding agent",
@@ -100,6 +99,19 @@ func claudeInstall() []string {
 		return []string{"powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "irm https://claude.ai/install.ps1 | iex"}
 	}
 	return []string{"bash", "-c", "curl -fsSL https://claude.ai/install.sh | bash"}
+}
+
+// claudeDrop removes logins, which must not reach a model server, and the state
+// of an enclosing Claude Code session, which would otherwise supply its own.
+func claudeDrop(name string) bool {
+	if strings.HasPrefix(name, "CLAUDE_CODE_OAUTH") {
+		return true
+	}
+	_, remote := os.LookupEnv("CLAUDE_CODE_REMOTE")
+	if os.Getenv("CLAUDECODE") == "" && !remote {
+		return false
+	}
+	return name == "CLAUDECODE" || name == "CLAUDE_PID" || strings.HasPrefix(name, "CLAUDE_CODE_") || strings.HasPrefix(name, "CCR_")
 }
 
 // LiteTools is the minimum Claude Code needs to work on a codebase.
@@ -235,7 +247,7 @@ func (i Integration) Command(p Params) (*exec.Cmd, error) {
 	cmd := exec.Command(bin, args...)
 	for _, kv := range os.Environ() {
 		k, _, _ := strings.Cut(kv, "=")
-		if _, ours := env[k]; !ours && !slices.Contains(i.unset, k) {
+		if _, ours := env[k]; !ours && (i.drop == nil || !i.drop(k)) {
 			cmd.Env = append(cmd.Env, kv)
 		}
 	}
@@ -258,8 +270,12 @@ func (i Integration) EnvScript(p Params) string {
 	for _, k := range keys {
 		fmt.Fprintf(&b, "export %s=%s\n", k, shellQuote(env[k]))
 	}
-	if len(i.unset) > 0 {
-		fmt.Fprintf(&b, "unset %s\n", strings.Join(i.unset, " "))
+	for _, kv := range os.Environ() {
+		if k, _, _ := strings.Cut(kv, "="); i.drop != nil && i.drop(k) {
+			if _, ours := env[k]; !ours {
+				fmt.Fprintf(&b, "unset %s\n", k)
+			}
+		}
 	}
 	fmt.Fprintf(&b, "# then run: %s", i.binary)
 	for _, a := range args {

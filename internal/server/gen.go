@@ -208,11 +208,12 @@ func wireMessages(msgs []api.Message) []map[string]any {
 		w := map[string]any{"role": m.Role, "content": m.Content}
 		if len(m.Images) > 0 {
 			parts := []map[string]any{}
-			if m.Content != "" {
-				parts = append(parts, map[string]any{"type": "text", "text": m.Content})
-			}
+			// Small vision models only look at images that come before the text.
 			for _, im := range m.Images {
 				parts = append(parts, map[string]any{"type": "image_url", "image_url": map[string]any{"url": imageURL(im)}})
+			}
+			if m.Content != "" {
+				parts = append(parts, map[string]any{"type": "text", "text": m.Content})
 			}
 			w["content"] = parts
 		}

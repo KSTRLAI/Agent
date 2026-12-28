@@ -197,6 +197,7 @@ func (s *Scheduler) loadModel(ctx context.Context, key string, m *store.Model, l
 		par = 1
 	}
 	opts := engine.Options{
+		Alias:     m.Name.String(),
 		ModelPath: m.Path, Projector: m.Projector, Adapters: m.Adapters, Template: m.JinjaOverride(),
 		NumCtx: ContextFor(m, l), Parallel: par, Embedding: m.IsEmbedding(), Shift: l.Shift,
 		NumGPU: l.NumGPU, MainGPU: l.MainGPU, NumBatch: l.NumBatch, NumThread: l.NumThread, UseMMap: l.UseMMap,

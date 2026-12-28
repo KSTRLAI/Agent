@@ -28,6 +28,7 @@ import (
 
 // Options are the settings fixed when a model is loaded.
 type Options struct {
+	Alias     string // model name shown in replies
 	ModelPath string
 	Projector string
 	Adapters  []string
@@ -80,7 +81,7 @@ func (o Options) args(port int, tmplFile string) []string {
 	par := max(1, o.Parallel)
 	a := []string{
 		"--model", o.ModelPath, "--host", "127.0.0.1", "--port", strconv.Itoa(port),
-		"--no-ui", "--offline", "--jinja", "-lv", "4", "--no-log-timestamps", "--log-colors", "off",
+		"--no-ui", "--alias", o.Alias, "--offline", "--jinja", "-lv", "4", "--no-log-timestamps", "--log-colors", "off",
 		"-c", strconv.Itoa(o.NumCtx * par), "-np", strconv.Itoa(par),
 	}
 	add := func(s ...string) { a = append(a, s...) }

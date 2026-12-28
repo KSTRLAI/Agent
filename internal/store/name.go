@@ -1,6 +1,7 @@
 package store
 
 import (
+	"errors"
 	"fmt"
 	"path/filepath"
 	"regexp"
@@ -22,10 +23,13 @@ var (
 	hostRE = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_.:-]{0,349}$`)
 )
 
+// ErrBadName means a string cannot name a model.
+var ErrBadName = errors.New("invalid model name")
+
 // ParseName fills in defaults: "qwen3" becomes
 // registry.ollama.ai/library/qwen3:latest.
 func ParseName(s string) (Name, error) {
-	bad := fmt.Errorf("invalid model name %q", s)
+	bad := fmt.Errorf("%w %q", ErrBadName, s)
 	s = strings.TrimSpace(s)
 	if _, rest, ok := strings.Cut(s, "://"); ok {
 		s = rest
