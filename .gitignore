@@ -1,0 +1,5 @@
+/corral
+/corral.exe
+/dist/
+*.gguf
+.DS_Store
